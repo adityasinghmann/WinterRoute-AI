@@ -23,7 +23,7 @@ def _get_json(url, timeout=10):
 
 def osrm_routes(origin, dest, profile="driving", max_alternatives=3):
     coords = f"{origin[1]},{origin[0]};{dest[1]},{dest[0]}"
-    q = urllib.parse.urlencode({"alternatives": "true", "overview": "full", "geometries": "geojson"})
+    q = urllib.parse.urlencode({"alternatives": "true", "overview": "full", "geometries": "geojson", "steps": "true"})
     data = _get_json(f"{OSRM_URL}/route/v1/{profile}/{coords}?{q}")
     if data.get("code") != "Ok":
         raise RuntimeError(f"OSRM error: {data.get('code')}")
@@ -31,13 +31,18 @@ def osrm_routes(origin, dest, profile="driving", max_alternatives=3):
     for i, r in enumerate(data["routes"][:max_alternatives]):
         routes.append({
             "id": f"r{i}",
-            "name": r.get("legs", [{}])[0].get("summary") or f"Route {i + 1}",
+            "name": ("via " + r["legs"][0]["summary"]) if r.get("legs") and r["legs"][0].get("summary") else f"Route {i + 1}",
             "distance_km": r["distance"] / 1000.0,
             "base_duration_min": r["duration"] / 60.0,
             # GeoJSON is [lon, lat]; engine uses (lat, lon)
             "geometry": [(c[1], c[0]) for c in r["geometry"]["coordinates"]],
             "synthetic": False,
         })
+    seen = {}
+    for r in routes:  # make duplicate summaries distinguishable
+        if r["name"] in seen:
+            r["name"] = f"{r['name']} (alt, {r['distance_km']:.0f} km)"
+        seen[r["name"]] = True
     return routes
 
 

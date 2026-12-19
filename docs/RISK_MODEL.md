@@ -43,7 +43,9 @@ pessimistic/optimistic risk range shown on the cards.
 Candidate departures every 15 min from *earliest* to *deadline − fastest trip − buffer*.
 Options that do not arrive `buffer` (10 min) before the deadline are infeasible.
 
-`J = w_r·risk + w_t·(% slower than fastest base trip) + w_i·idle-wait penalty`
+`J = w_r·risk + w_t·(% slower than fastest base trip) + w_i·idle-wait penalty + 3·|hours from usual departure|`
+
+The last term keeps your usual routine on calm days, when risk is flat.
 
 | Preference | w_r | w_t | w_i |
 |---|---|---|---|

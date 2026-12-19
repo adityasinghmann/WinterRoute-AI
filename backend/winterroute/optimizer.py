@@ -77,13 +77,15 @@ def simulate(route, segments, forecast, depart_ts, profile, detail=False):
     }
 
 
-def objective(option, best_base_min, deadline_ts, buffer_min, tolerance):
+def objective(option, best_base_min, deadline_ts, buffer_min, tolerance, usual_ts=None):
     wr, wt, wi = TOLERANCE_WEIGHTS[tolerance]
     time_pct = (option["travel_min"] - best_base_min) / best_base_min * 100
     slack = (deadline_ts - option["arrive"]) / 60 if deadline_ts else 0
     idle = max(0.0, slack - buffer_min) / 60 * 10  # 10 pts per idle hour
     late = max(0.0, -slack) * 5 if deadline_ts else 0
-    return wr * option["risk"] + wt * time_pct + wi * idle + late
+    # small preference for the commuter's usual time, so calm days keep their routine
+    shift = abs(option["depart"] - usual_ts) / 3600 * 3 if usual_ts else 0
+    return wr * option["risk"] + wt * time_pct + wi * idle + late + shift
 
 
 def optimise(routes, route_segments, forecast, *, earliest_ts, latest_ts, deadline_ts=None,
@@ -107,7 +109,7 @@ def optimise(routes, route_segments, forecast, *, earliest_ts, latest_ts, deadli
         for r in routes:
             opt = simulate(r, route_segments[r["id"]], forecast, dep, profile)
             opt["feasible"] = deadline_ts is None or opt["arrive"] <= deadline_ts - buffer_min * 60
-            opt["score"] = round(objective(opt, best_base, deadline_ts, buffer_min, tolerance), 2)
+            opt["score"] = round(objective(opt, best_base, deadline_ts, buffer_min, tolerance, usual_ts), 2)
             grid.append(opt)
 
     feasible = [o for o in grid if o["feasible"]]

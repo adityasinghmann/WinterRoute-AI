@@ -12,11 +12,11 @@ risk, travel time and your arrival deadline, and explains why in plain language.
 Example (simulated scenario, not real weather): Kurukshetra → Chandigarh,
 must arrive by 11:00.
 
-| | 07:00 departure (usual) | 09:15 departure (recommended) |
+| | 07:00 departure (usual) | 08:45 departure (recommended) |
 |---|---|---|
-| Lowest visibility | 65 m | 5.3 km |
-| Risk score | 54 / 100 | 7 / 100 |
-| Travel time | 104 min (+18 min fog slowdown) | 86 min |
+| Lowest visibility | 64 m | 2.7 km |
+| Risk score | 55 / 100 | 7 / 100 |
+| Travel time | 93 min (+14 min fog slowdown) | 79 min |
 
 ## Architecture (AWS)
 
