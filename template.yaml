@@ -1,0 +1,132 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: WinterRoute AI - fog, air-quality and cold-aware commute planner (backend)
+
+Parameters:
+  BedrockModelId:
+    Type: String
+    Default: apac.amazon.nova-lite-v1:0
+    Description: Bedrock model or inference-profile id used for explanations (leave empty to use templates only)
+  AllowedOrigin:
+    Type: String
+    Default: "*"
+    Description: CORS origin for the dashboard (set to your Amplify URL after deploying it)
+  OsrmUrl:
+    Type: String
+    Default: https://router.project-osrm.org
+    Description: OSRM routing server (public demo server is fair-use only)
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [arm64]
+    CodeUri: backend/
+    MemorySize: 512
+    Timeout: 60
+    Environment:
+      Variables:
+        FORECAST_TABLE: !Ref ForecastCacheTable
+        COMMUTES_TABLE: !Ref CommutesTable
+        ALERT_TOPIC_ARN: !Ref AlertTopic
+        BEDROCK_MODEL_ID: !Ref BedrockModelId
+        OSRM_URL: !Ref OsrmUrl
+        ALLOWED_ORIGIN: !Ref AllowedOrigin
+
+Resources:
+  ForecastCacheTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: cell, AttributeType: S}]
+      KeySchema: [{AttributeName: cell, KeyType: HASH}]
+      TimeToLiveSpecification: {AttributeName: expires_at, Enabled: true}
+
+  CommutesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: commute_id, AttributeType: S}]
+      KeySchema: [{AttributeName: commute_id, KeyType: HASH}]
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: WinterRoute AI alerts
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: [!Ref AllowedOrigin]
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [content-type]
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.api.handler
+      Timeout: 29
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref ForecastCacheTable}
+        - DynamoDBCrudPolicy: {TableName: !Ref CommutesTable}
+        - Statement:
+            - Effect: Allow
+              Action: [sns:Subscribe]
+              Resource: !Ref AlertTopic
+            - Effect: Allow
+              Action: [bedrock:InvokeModel]
+              Resource:
+                - arn:aws:bedrock:*::foundation-model/*
+                - !Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*
+      Events:
+        Health: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: /health, Method: GET}}
+        Geocode: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: /geocode, Method: GET}}
+        Plan: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: /plan, Method: POST}}
+        Commutes: {Type: HttpApi, Properties: {ApiId: !Ref HttpApi, Path: /commutes, Method: POST}}
+
+  IngestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.ingest.handler
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref ForecastCacheTable}
+        - DynamoDBReadPolicy: {TableName: !Ref CommutesTable}
+      Events:
+        Hourly:
+          Type: Schedule
+          Properties:
+            Schedule: rate(1 hour)
+            Description: Refresh Open-Meteo forecasts for saved commute corridors
+
+  AlertFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.alerts.handler
+      Timeout: 300
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref ForecastCacheTable}
+        - DynamoDBCrudPolicy: {TableName: !Ref CommutesTable}
+        - SNSPublishMessagePolicy: {TopicName: !GetAtt AlertTopic.TopicName}
+        - Statement:
+            - Effect: Allow
+              Action: [bedrock:InvokeModel]
+              Resource:
+                - arn:aws:bedrock:*::foundation-model/*
+                - !Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*
+      Events:
+        Evening:  # 20:30 IST: plan for tomorrow morning
+          Type: Schedule
+          Properties: {Schedule: cron(0 15 * * ? *)}
+        Morning:  # every 30 min, 04:30-08:00 IST: warn if conditions worsen
+          Type: Schedule
+          Properties: {Schedule: "cron(0/30 23,0,1,2 * * ? *)"}
+
+Outputs:
+  ApiUrl:
+    Description: Set this as VITE_API_URL in Amplify
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
+  AlertTopicArn:
+    Value: !Ref AlertTopic
