@@ -11,7 +11,7 @@ export default function AlertSignup({ form }) {
     try {
       const r = await saveCommute({
         email, origin: form.origin, destination: form.destination, deadline_local: form.deadline,
-        earliest_local: form.earliest, usual_local: form.usual, profile: form.profile, tolerance: form.tolerance, tz_offset_min: 330,
+        earliest_local: form.earliest, usual_local: form.usual, profile: form.profile, tolerance: form.tolerance, language: form.language, tz_offset_min: 330,
       })
       setMsg(r.message)
     } catch (err) { setMsg('Could not save: ' + err.message) }

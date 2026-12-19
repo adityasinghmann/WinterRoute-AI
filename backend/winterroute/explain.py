@@ -54,27 +54,34 @@ def template_explanation(f):
     return " ".join(parts + f["warnings"])
 
 
-def bedrock_explanation(f):
+LANG_NAMES = {"en": "English", "hi": "Hindi (Devanagari script)"}
+
+
+def bedrock_explanation(f, language="en"):
     import boto3
     client = boto3.client("bedrock-runtime")
     system = ("You explain winter commute recommendations to Indian commuters. Use ONLY the numbers in the JSON. "
               "Write 3 short sentences, plain language, no markdown: what to do, why it is safer than the usual "
               "departure, and one practical safety tip for the main hazard. Mention uncertainty if the risk range is wide. "
-              "Never claim street-level air-quality precision.")
+              "Never claim street-level air-quality precision. "
+              f"Answer in {LANG_NAMES.get(language, 'English')}; keep times as HH:MM digits.")
     resp = client.converse(
         modelId=MODEL_ID,
         system=[{"text": system}],
         messages=[{"role": "user", "content": [{"text": json.dumps(f)}]}],
         inferenceConfig={"maxTokens": 220, "temperature": 0.3},
     )
-    return resp["output"]["message"]["content"][0]["text"].strip()
+    blocks = resp["output"]["message"]["content"]
+    return next(b["text"] for b in blocks if "text" in b).strip()
 
 
-def explain(plan, use_bedrock=True):
+def explain(plan, use_bedrock=True, language="en"):
+    """Bedrock explanation when configured; deterministic English template otherwise."""
     f = facts(plan)
     if use_bedrock and MODEL_ID:
         try:
-            return {"text": bedrock_explanation(f), "source": f"bedrock:{MODEL_ID}"}
+            return {"text": bedrock_explanation(f, language), "source": f"bedrock:{MODEL_ID}",
+                    "language": language}
         except Exception as exc:
             return {"text": template_explanation(f), "source": "template", "bedrock_error": str(exc)[:200]}
     return {"text": template_explanation(f), "source": "template"}

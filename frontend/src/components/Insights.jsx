@@ -15,6 +15,12 @@ export default function Insights({ plan }) {
           {' '}({f.age_min} min ago) · lead time {f.lead_hours} h</span>
       </div>
       <p className="muted small">{f.aq_resolution_note}</p>
+      <div className="aws-trace">
+        <span>⚙ {plan.runtime?.platform === 'AWS Lambda' ? `AWS Lambda ${plan.runtime.function ?? ''} (${plan.runtime.region})` : plan.runtime ? 'Local dev server' : 'Bundled sample'}</span>
+        {f.cache?.cache_enabled && <span>DynamoDB cache: {f.cache.from_cache}/{f.cache.cells} forecast cells hit, {f.cache.fetched} fetched</span>}
+        {plan.compute_ms != null && <span>{plan.grid.length} trips simulated in {plan.compute_ms} ms</span>}
+        {plan.runtime?.request_id && <span className="mono">req {plan.runtime.request_id.slice(0, 8)}</span>}
+      </div>
       {plan.warnings.map((w) => <p key={w} className="warning">⚠ {w}</p>)}
       <h3>Best trade-offs</h3>
       <table className="pareto">

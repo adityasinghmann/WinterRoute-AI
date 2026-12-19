@@ -27,7 +27,7 @@ def handler(event, context=None):
             alert, reason = should_alert(c.get("last_state"), cur)
             if alert and ALERT_TOPIC_ARN:
                 tz = c.get("tz_offset_min", 330)
-                text = explain(result)["text"]
+                text = explain(result, language=c.get("language", "en"))["text"]
                 sns.publish(
                     TopicArn=ALERT_TOPIC_ARN,
                     Subject=f"WinterRoute: leave at {fmt_local(rec['depart'], tz)} ({rec['risk_level']} risk)"[:99],

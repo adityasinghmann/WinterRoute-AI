@@ -31,7 +31,7 @@ def osrm_routes(origin, dest, profile="driving", max_alternatives=3):
     for i, r in enumerate(data["routes"][:max_alternatives]):
         routes.append({
             "id": f"r{i}",
-            "name": ("via " + r["legs"][0]["summary"]) if r.get("legs") and r["legs"][0].get("summary") else f"Route {i + 1}",
+            "name": r["legs"][0]["summary"] if r.get("legs") and r["legs"][0].get("summary") else f"Route {i + 1}",
             "distance_km": r["distance"] / 1000.0,
             "base_duration_min": r["duration"] / 60.0,
             # GeoJSON is [lon, lat]; engine uses (lat, lon)

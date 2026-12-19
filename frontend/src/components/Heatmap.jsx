@@ -12,13 +12,13 @@ export default function Heatmap({ plan, selected, onSelect }) {
         <div />
         {plan.departures.map((d, i) => <div key={d} className="hm-time">{i % 2 === 0 ? fmtTime(d, tz) : ''}</div>)}
         {plan.routes.map((r) => [
-          <div key={r.id} className="hm-route" title={`${r.distance_km} km`}>{r.name}</div>,
+          <div key={r.id} className="hm-route" title={r.name}><b>{Math.round(r.distance_km)} km</b> · {r.name}</div>,
           ...plan.departures.map((d) => {
             const o = byKey[`${r.id}@${d}`]
             const isSel = selected.route_id === r.id && selected.depart === d
             const isRec = rec.route_id === r.id && rec.depart === d
             return (
-              <button key={r.id + d} className={`hm-cell ${o.feasible ? '' : 'late'} ${isSel ? 'sel' : ''} ${isRec ? 'rec' : ''}`}
+              <button key={r.id + d} aria-label={`Leave ${fmtTime(d, tz)} via ${r.name}, risk ${Math.round(o.risk)}${o.feasible ? '' : ', misses deadline'}`} className={`hm-cell ${o.feasible ? '' : 'late'} ${isSel ? 'sel' : ''} ${isRec ? 'rec' : ''}`}
                 style={{ background: riskColor(o.risk) }} onClick={() => onSelect({ route_id: r.id, depart: d })}
                 title={`${fmtTime(d, tz)} via ${r.name}: risk ${Math.round(o.risk)}, ${Math.round(o.travel_min)} min, arrive ${fmtTime(o.arrive, tz)}`}>
                 {isRec ? '★' : ''}

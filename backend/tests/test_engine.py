@@ -100,5 +100,58 @@ class Commutes(unittest.TestCase):
         self.assertFalse(should_alert(prev, {"date": "2026-12-20", "risk_level": "low", "depart": 900})[0])
 
 
+
+FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
+
+
+class OpenMeteoParsing(unittest.TestCase):
+    """Parses real Open-Meteo multi-location responses captured on 2026-12-19."""
+
+    def test_fetch_merges_weather_and_air_quality(self):
+        from unittest import mock
+        from winterroute import forecast as fc
+
+        def fake(url, timeout=15):
+            name = "openmeteo_aq.json" if "air-quality" in url else "openmeteo_weather.json"
+            with open(os.path.join(FIXTURES, name)) as fh:
+                return json.load(fh)
+
+        with mock.patch.object(fc, "_get_json", side_effect=fake):
+            f = fc.fetch_open_meteo([(30.0, 76.9), (30.7, 76.8)])
+        self.assertEqual(len(f.cells), 2)
+        cell = next(iter(f.cells.values()))
+        self.assertEqual(len(cell["us_aqi"]), len(cell["time"]))
+        wx = f.sample(30.0, 76.9, cell["time"][3] + 1800)
+        for key in ("visibility", "temperature_2m", "us_aqi", "lead_hours"):
+            self.assertIn(key, wx)
+        self.assertIsNotNone(segment_risk(wx, "car")["risk"])
+
+
+class InputHardening(unittest.TestCase):
+    def test_zero_step_is_clamped_not_infinite(self):
+        r = plan({**BASE, "step_min": 0}, now=NOW)
+        self.assertEqual(r["departures"][1] - r["departures"][0], 300)
+
+    def test_rejects_bad_mode_and_reversed_times(self):
+        with self.assertRaises(ValueError):
+            plan({**BASE, "mode": "magic"}, now=NOW)
+        with self.assertRaises(ValueError):
+            plan({**BASE, "deadline": "2026-12-20T05:00:00+05:30"}, now=NOW)
+
+    def test_rejects_long_distance(self):
+        with self.assertRaises(ValueError):
+            plan({**BASE, "destination": {"lat": 19.07, "lon": 72.88}}, now=NOW)
+
+    def test_live_rejects_far_future(self):
+        with self.assertRaises(ValueError):
+            plan({**BASE, "mode": "live", "earliest": "2027-01-15T06:00:00+05:30",
+                  "deadline": "2027-01-15T11:00:00+05:30", "usual_departure": None}, now=NOW)
+
+    def test_reports_runtime_and_cache(self):
+        r = plan(dict(BASE), now=NOW)
+        self.assertIn("cache", r["freshness"])
+        self.assertIsInstance(r["compute_ms"], int)
+
+
 if __name__ == "__main__":
     unittest.main()

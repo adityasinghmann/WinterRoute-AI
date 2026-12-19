@@ -26,6 +26,11 @@ export default function PlanForm({ form, setForm, onSubmit, loading }) {
           </select>
         </label>
       </div>
+      <label className="field"><span>Explanation language</span>
+        <select value={form.language} onChange={set('language')}>
+          <option value="en">English</option><option value="hi">हिन्दी (Hindi, via Bedrock)</option>
+        </select>
+      </label>
       <label className="field"><span>Weather data</span>
         <select value={form.mode} onChange={set('mode')}>
           <option value="live">Live forecast (Open-Meteo)</option>

@@ -42,6 +42,26 @@ must arrive by 11:00.
 | Amazon SNS | Email alerts when the best departure shifts or conditions worsen |
 | AWS Amplify Hosting | Builds and hosts the React dashboard (`amplify.yml`) |
 
+## Why this stack
+
+| Choice | Why |
+|---|---|
+| **Python** for the risk and departure engine | Quick to write and test the maths in, and it runs natively on Lambda. The engine uses only the standard library. |
+| **Open-Meteo** for weather and air quality | Free visibility, temperature and AQI forecasts with no API key, so no weather model has to be trained. |
+| **OSRM** for routing | Free, open routing that returns several route alternatives. |
+| **AWS Lambda + API Gateway** | Serverless, fits the free tier, and makes AWS visible in the demo. |
+| **Amazon EventBridge** | Runs the hourly forecast refresh and the evening / early-morning alert checks on a schedule. |
+| **Amazon DynamoDB** | Caches forecasts per grid cell (with TTL) and stores saved commutes cheaply, with no server to manage. |
+| **Amazon Bedrock (Amazon Nova Lite)** | Writes the plain-language explanation of each recommendation, in English or Hindi; Nova Lite keeps costs low. |
+| **Amazon SNS** | Emails alerts when the forecast gets worse or the best departure moves. |
+| **React + plain Leaflet on AWS Amplify** | React builds the interactive dashboard and map; Amplify hosts it on AWS. Plain Leaflet (BSD-2) avoids react-leaflet's Hippocratic licence. |
+| **AWS SAM** | One template deploys everything with `sam deploy`; simpler than CDK for a project this size. |
+
+Observability for the demo: every Lambda has **X-Ray tracing**, the stack creates a
+**CloudWatch dashboard** (invocations, p50/p95 latency, errors, cache reads/writes,
+SNS alerts), and the web dashboard shows which Lambda served the request, its
+request id, and how many forecast cells came from the DynamoDB cache.
+
 ## Repository layout
 
 ```
@@ -62,6 +82,7 @@ frontend/           React + Vite + Leaflet dashboard
 template.yaml       AWS SAM infrastructure as code
 amplify.yml         Amplify Hosting build spec
 docs/               risk model, credits & licences, demo script
+.github/workflows/  CI: backend tests, SAM template lint, dashboard build
 ```
 
 ## Run locally (no AWS account needed)
@@ -69,7 +90,7 @@ docs/               risk model, credits & licences, demo script
 ```bash
 # API
 cd backend
-python -m unittest discover tests
+python -m unittest discover tests     # 19 tests, offline
 python local_server.py 8787
 
 # Dashboard (second terminal)
@@ -109,6 +130,7 @@ tokens (a few hundred tokens per explanation).
 - No live traffic: travel time = routing baseline + modelled fog slowdown.
 - Public OSRM demo server is fair-use only; self-host for anything beyond a demo.
 - Times assume India Standard Time in the dashboard.
+- Live forecasts cover departures from now up to 2 days ahead; trips are limited to 400 km.
 
 ## Credits
 
