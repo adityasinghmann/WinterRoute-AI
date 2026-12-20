@@ -3,7 +3,7 @@
 **When to leave and which way to go, planned around fog, smog and cold.**
 
 - **Live app:** https://main.d1n9fquklvc4ad.amplifyapp.com
-- **Demo video:** _add link_
+- **Demo video:** https://youtu.be/WFPUsBZ9xXY
 - Built for the WeMakeDevs × AWS hackathon. Fully serverless on AWS (ap-south-1).
 
 Normal navigation apps optimise travel time. WinterRoute AI runs a
