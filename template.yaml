@@ -120,7 +120,7 @@ Resources:
       Events:
         Evening:  # 20:30 IST: plan for tomorrow morning
           Type: Schedule
-          Properties: {Schedule: cron(0 15 * * ? *)}
+          Properties: {Schedule: "cron(0 15 * * ? *)"}
         Morning:  # every 30 min, 04:30-08:00 IST: warn if conditions worsen
           Type: Schedule
           Properties: {Schedule: "cron(0/30 23,0,1,2 * * ? *)"}
