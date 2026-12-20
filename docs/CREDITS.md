@@ -1,9 +1,10 @@
 # Credits, licences and AI tools
 
 ## AI tools used
-- **Claude Code (Anthropic, Claude Opus 5.5)**: generated the initial engine, Lambda handlers, SAM template, React dashboard, tests and docs from the project brief. All code was reviewed and is maintained by the team.
-- **Amazon Bedrock** (runtime): writes the plain-language explanation of each recommendation from engine output.
-- Original project idea/brief was drafted with the help of ChatGPT (as referenced in the brief). _Edit this list to match what you actually used._
+- **Claude (Anthropic), via Claude Code**: generated the first version of the engine, Lambda handlers, SAM template, React dashboard, tests and docs from the project brief, and helped deploy and test on AWS. All of it was reviewed, tested and directed by the author.
+- **ChatGPT (OpenAI)**: helped shape the initial project idea and brief.
+- **AWS Agent Toolkit**: AWS skills and MCP server used with the coding assistant during deployment.
+- **Amazon Bedrock with Amazon Nova Lite** (inside the app, at runtime): writes the plain-language explanation of each recommendation from the engine's numbers.
 
 ## Data sources
 | Source | Use | Licence / terms |

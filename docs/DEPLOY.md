@@ -11,14 +11,17 @@ Region: **ap-south-1 (Mumbai)**. Time: about 20 minutes.
 Open a new PowerShell and check: `aws --version`, `sam --version`, `py -3.12 --version`.
 
 ## 2. Credentials
-In the AWS console: IAM → Users → Create user (e.g. `winterroute-deployer`) →
-attach `AdministratorAccess` (hackathon only) → Security credentials →
-Create access key (CLI). Never use root-account keys.
-
+Easiest (no access keys): sign in through the browser.
 ```powershell
-aws configure            # paste key id + secret, region ap-south-1, output json
-aws sts get-caller-identity
+aws configure set region ap-south-1 --profile winterroute
+aws login --region ap-south-1 --profile winterroute
+aws sts get-caller-identity --profile winterroute
+$env:AWS_PROFILE = "winterroute"   # in every PowerShell window you deploy from
 ```
+The sign-in lasts 12 hours and renews for up to 90 days.
+
+Alternative: IAM → Users → Create user → `AdministratorAccess` (hackathon
+only) → Create access key (CLI) → `aws configure`. Never use root-account keys.
 
 Recommended: Billing → Budgets → create a $5 monthly cost budget with email alerts.
 
@@ -26,6 +29,8 @@ Recommended: Billing → Budgets → create a $5 monthly cost budget with email 
 ```powershell
 git clone https://github.com/adityasinghmann/WinterRoute-AI.git
 cd WinterRoute-AI
+# if `python` is not 3.12, put 3.12 first on PATH for this window, e.g.
+$env:Path = "$env:LOCALAPPDATA\Programs\Python\Python312;" + $env:Path
 sam build
 sam deploy --guided
 ```
@@ -52,8 +57,9 @@ trailing slash) → Save and deploy. You get `https://main.<id>.amplifyapp.com`.
 
 ## 5. Lock CORS to your site
 ```powershell
-sam deploy --parameter-overrides AllowedOrigin=https://main.<id>.amplifyapp.com
+sam deploy --parameter-overrides AllowedOrigin=https://main.<id>.amplifyapp.com --save-params
 ```
+This repo's `samconfig.toml` already pins `AllowedOrigin` to the live site; change it if you deploy your own copy.
 
 ## 6. Try the alerts (SNS)
 1. In the dashboard enter your email under *Morning alerts*, click the

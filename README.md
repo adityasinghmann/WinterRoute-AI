@@ -2,6 +2,10 @@
 
 **When to leave and which way to go, planned around fog, smog and cold.**
 
+- **Live app:** https://main.d1n9fquklvc4ad.amplifyapp.com
+- **Demo video:** _add link_
+- Built for the WeMakeDevs × AWS hackathon. Fully serverless on AWS (ap-south-1).
+
 Normal navigation apps optimise travel time. WinterRoute AI runs a
 *multi-objective, time-dependent* optimisation over **departure time × route**:
 each candidate trip is simulated segment by segment against the forecast for the
@@ -9,8 +13,11 @@ moment you would reach that stretch, with speed capped by a visibility-based saf
 stopping distance. It then recommends the departure and route that best balance
 risk, travel time and your arrival deadline, and explains why in plain language.
 
-Example (simulated scenario, not real weather): Kurukshetra → Chandigarh,
-must arrive by 11:00.
+Live result on the deployed stack (forecast for 21 Dec 2026): Kurukshetra →
+Chandigarh, arrive by 11:00. Usual 07:00 departure scores risk 28/100; the
+recommended 08:15 scores 4/100 at the same 79 min.
+
+Simulated dense-fog morning (demo scenario, not real weather), same trip:
 
 | | 07:00 departure (usual) | 08:45 departure (recommended) |
 |---|---|---|
@@ -106,19 +113,21 @@ sample plan.
 
 ## Deploy to AWS
 
-Prerequisites: AWS CLI configured, AWS SAM CLI, Bedrock model access enabled for
-the model in `BedrockModelId` (default `apac.amazon.nova-lite-v1:0` in
-`ap-south-1`, Mumbai).
+Prerequisites: AWS CLI v2 signed in (`aws login` or `aws configure`), AWS SAM
+CLI and Python 3.12. Amazon Nova Lite on Bedrock (`BedrockModelId`, default
+`apac.amazon.nova-lite-v1:0`) is enabled automatically on first use.
+Step-by-step Windows guide: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ```bash
 sam build
 sam deploy --guided            # stack winterroute-ai, region ap-south-1
 ```
 
-Then in the AWS Amplify console: *Create app → Host web app →* connect the Git
-repository, keep `amplify.yml`, and set the environment variable
-`VITE_API_URL` to the `ApiUrl` stack output. Finally redeploy the stack with
-`AllowedOrigin` set to the Amplify URL.
+Then in the AWS Amplify console: *Create new app → GitHub*, pick this
+repository, tick *My app is a monorepo* with root `frontend`, and set the
+environment variable `VITE_API_URL` to the `ApiUrl` stack output. Finally
+redeploy with `--parameter-overrides AllowedOrigin=<your Amplify URL>`
+(this repo's `samconfig.toml` already pins it to the live site).
 
 Expected cost for a hackathon demo is within the AWS Free Tier apart from Bedrock
 tokens (a few hundred tokens per explanation).
