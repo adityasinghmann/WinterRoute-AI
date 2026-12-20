@@ -5,3 +5,9 @@ region = "ap-south-1"
 capabilities = "CAPABILITY_IAM"
 resolve_s3 = true
 confirm_changeset = true
+
+[default.deploy.parameters.parameter_overrides]
+AllowedOrigin = "https://main.d1n9fquklvc4ad.amplifyapp.com"
+
+[default.global.parameters]
+region = "ap-south-1"
